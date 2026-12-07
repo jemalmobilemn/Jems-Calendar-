@@ -1,0 +1,19 @@
+{
+  "name": "Jems Calendar",
+  "short_name": "Jems",
+  "description": "Offline Ethiopian & Gregorian Dual Calendar",
+  "lang": "am",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0f14",
+  "theme_color": "#b91c1c",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23171a21'/%3E%3Crect x='72' y='96' width='368' height='344' rx='48' fill='%23fffdf9'/%3E%3Cpath d='M72 144a48 48 0 0 1 48-48h272a48 48 0 0 1 48 48v62H72z' fill='%23dc2626'/%3E%3Ctext x='256' y='370' font-family='system-ui,sans-serif' font-size='170' font-weight='900' fill='%23b91c1c' text-anchor='middle'%3EJC%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

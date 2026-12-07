@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jems Calendar">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#b91c1c">
+<title>Jems Calendar — Offline Dual Calendar</title>
+
+<!-- Offline icon: static fallback (replaced at runtime by a live "today" icon) -->
+<link id="iconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23262b36'/%3E%3Cstop offset='1' stop-color='%230c0e12'/%3E%3C/linearGradient%3E%3ClinearGradient id='r' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ef4444'/%3E%3Cstop offset='1' stop-color='%23991b1b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23b)'/%3E%3Crect x='72' y='96' width='368' height='344' rx='48' fill='%23fffdf9'/%3E%3Cpath d='M72 144a48 48 0 0 1 48-48h272a48 48 0 0 1 48 48v62H72z' fill='url(%23r)'/%3E%3Ctext x='256' y='370' font-family='system-ui,sans-serif' font-size='170' font-weight='900' fill='%23b91c1c' text-anchor='middle'%3EJC%3C/text%3E%3C/svg%3E">
+<link id="appleIconLink" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23171a21'/%3E%3Crect x='72' y='96' width='368' height='344' rx='48' fill='%23fffdf9'/%3E%3Cpath d='M72 144a48 48 0 0 1 48-48h272a48 48 0 0 1 48 48v62H72z' fill='%23dc2626'/%3E%3Ctext x='256' y='370' font-family='system-ui,sans-serif' font-size='170' font-weight='900' fill='%23b91c1c' text-anchor='middle'%3EJC%3C/text%3E%3C/svg%3E">
+<link id="manifestLink" rel="manifest" href="./manifest.webmanifest">
+
+<style>
+  :root {
+    --bg-main: #0d0f14;
+    --card-body: #171a21;
+    --card-header: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+    --header-solid: #b91c1c;
+    --text-primary: #f9fafb;
+    --text-secondary: #9ca3af;
+    --border-color: #262b36;
+    --today-bg: rgba(220, 38, 38, 0.22);
+    --today-border: #ef4444;
+    --sunday-color: #f87171;
+    --ring-metal: linear-gradient(90deg, #4b5563 0%, #f3f4f6 45%, #374151 100%);
+    --shadow-card: 0 22px 50px rgba(0, 0, 0, 0.55);
+  }
+
+  body.classic-light {
+    --bg-main: #e6e2da;
+    --card-body: #fbf9f5;
+    --card-header: linear-gradient(180deg, #cc2222 0%, #9f1515 100%);
+    --header-solid: #b91c1c;
+    --text-primary: #18181b;
+    --text-secondary: #6b7280;
+    --border-color: #e7e2d8;
+    --today-bg: rgba(185, 28, 28, 0.12);
+    --today-border: #b91c1c;
+    --sunday-color: #b91c1c;
+    --shadow-card: 0 20px 42px rgba(24, 24, 27, 0.16);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 12px 48px;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  .top-controls {
+    width: 100%;
+    max-width: 480px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    gap: 8px;
+  }
+
+  .brand {
+    font-weight: 800;
+    font-size: 1.05rem;
+    letter-spacing: 0.4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .brand .app-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--header-solid);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 0.75rem;
+    font-weight: 900;
+    box-shadow: 0 4px 10px rgba(185, 28, 28, 0.35);
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 6px;
+  }
+
+  button {
+    background: var(--card-body);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+  }
+
+  button:active {
+    transform: scale(0.96);
+  }
+
+  button.primary-btn {
+    background: var(--header-solid);
+    color: #fff;
+    border: none;
+  }
+
+  .calendar-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    margin-top: 14px;
+  }
+
+  .rings-container {
+    position: absolute;
+    top: -20px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-around;
+    padding: 0 76px;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .ring {
+    width: 15px;
+    height: 42px;
+    background: var(--ring-metal);
+    border-radius: 9px;
+    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.5);
+  }
+
+  .calendar-card {
+    background: var(--card-body);
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    border: 1px solid var(--border-color);
+  }
+
+  .calendar-header {
+    background: var(--card-header);
+    color: #ffffff;
+    padding: 30px 18px 20px;
+    text-align: center;
+    position: relative;
+  }
+
+  .grommets {
+    position: absolute;
+    top: 12px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-around;
+    padding: 0 74px;
+  }
+
+  .grommet {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #111827;
+    border: 2.5px solid #d1d5db;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+  }
+
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+  }
+
+  .nav-arrow {
+    background: rgba(0, 0, 0, 0.24);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #fff;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    font-size: 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .month-titles h1 {
+    font-size: 1.55rem;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+  }
+
+  .month-titles p {
+    font-size: 0.9rem;
+    opacity: 0.94;
+    margin-top: 3px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+  }
+
+  .weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    padding: 14px 10px 8px;
+    text-align: center;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .weekday {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--text-secondary);
+  }
+
+  .weekday.sun {
+    color: var(--sunday-color);
+  }
+
+  .weekday span {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    padding: 10px;
+    gap: 5px;
+  }
+
+  .day-cell {
+    aspect-ratio: 1 / 1.08;
+    border-radius: 13px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  .day-cell:hover:not(.empty) {
+    background: rgba(156, 163, 175, 0.13);
+  }
+
+  .day-cell.empty {
+    cursor: default;
+  }
+
+  .day-cell.today {
+    background: var(--today-bg);
+    border-color: var(--today-border);
+  }
+
+  .day-cell.selected {
+    outline: 2px solid #3b82f6;
+    outline-offset: -2px;
+  }
+
+  .et-num {
+    font-size: 1.18rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .day-cell.sun .et-num,
+  .day-cell.holiday .et-num {
+    color: var(--sunday-color);
+  }
+
+  .day-cell.holiday {
+    position: relative;
+  }
+
+  .day-cell.holiday::after {
+    content: "";
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--sunday-color);
+  }
+
+  .holiday-badge {
+    margin-top: 4px;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--sunday-color);
+  }
+
+  .eu-num {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-top: 3px;
+  }
+
+  .info-panel, .tool-card {
+    width: 100%;
+    max-width: 480px;
+    background: var(--card-body);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-top: 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  }
+
+  .info-panel {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .info-block small {
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .info-block strong {
+    font-size: 0.94rem;
+  }
+
+  .tool-card h3 {
+    font-size: 0.92rem;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .converter-row {
+    display: grid;
+    grid-template-columns: 1.4fr 0.8fr 1fr auto;
+    gap: 6px;
+  }
+
+  .day-calc-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+    display: block;
+  }
+
+  .day-calc-group {
+    margin-bottom: 10px;
+  }
+
+  select, input {
+    background: var(--bg-main);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 8px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    width: 100%;
+  }
+
+  .result-box {
+    margin-top: 10px;
+    padding: 12px 14px;
+    background: var(--today-bg);
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.55;
+    text-align: left;
+  }
+
+  .result-box.centered {
+    text-align: center;
+    font-weight: 700;
+  }
+
+  .calc-headline {
+    font-weight: 800;
+    font-size: 0.94rem;
+    margin-bottom: 6px;
+  }
+
+  .calc-list {
+    list-style: disc;
+    padding-left: 18px;
+    margin: 4px 0 6px;
+  }
+
+  .calc-list li {
+    margin-bottom: 3px;
+  }
+
+  .calc-summary {
+    font-weight: 700;
+    margin-top: 4px;
+  }
+
+  .counter-display {
+    text-align: center;
+    font-size: 2.3rem;
+    font-weight: 900;
+    padding: 14px 10px;
+    margin: 6px 0 12px;
+    border-radius: 14px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    letter-spacing: 1px;
+  }
+
+  .counter-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1.2fr;
+    gap: 8px;
+  }
+
+  .counter-controls button {
+    padding: 10px 8px;
+    font-size: 0.9rem;
+  }
+</style>
+</head>
+<body>
+
+  <div class="top-controls">
+    <div class="brand">
+      <div class="app-badge">JC</div>
+      <span>Jems Calendar</span>
+    </div>
+    <div class="btn-group">
+      <button id="modeToggleBtn" onclick="toggleCalendarMode()">ET ዋና</button>
+      <button onclick="toggleTheme()">🌓 ገጽታ</button>
+      <button class="primary-btn" onclick="goToday()">ዛሬ</button>
+    </div>
+  </div>
+
+  <div class="calendar-wrapper">
+    <div class="rings-container">
+      <div class="ring"></div>
+      <div class="ring"></div>
+    </div>
+
+    <div class="calendar-card">
+      <div class="calendar-header">
+        <div class="grommets">
+          <div class="grommet"></div>
+          <div class="grommet"></div>
+        </div>
+        <div class="nav-row">
+          <button class="nav-arrow" onclick="changeMonth(-1)">&#10094;</button>
+          <div class="month-titles">
+            <h1 id="primaryTitle">ታኅሣሥ 2019</h1>
+            <p id="secondaryTitle">DECEMBER 2026</p>
+          </div>
+          <button class="nav-arrow" onclick="changeMonth(1)">&#10095;</button>
+        </div>
+      </div>
+
+      <div class="weekdays">
+        <div class="weekday sun">እሁድ<span>SUN</span></div>
+        <div class="weekday">ሰኞ<span>MON</span></div>
+        <div class="weekday">ማክሰኞ<span>TUE</span></div>
+        <div class="weekday">ረቡዕ<span>WED</span></div>
+        <div class="weekday">ሐሙስ<span>THU</span></div>
+        <div class="weekday">አርብ<span>FRI</span></div>
+        <div class="weekday">ቅዳሜ<span>SAT</span></div>
+      </div>
+
+      <div class="days-grid" id="daysGrid"></div>
+    </div>
+  </div>
+
+  <div class="info-panel" style="flex-wrap: wrap;">
+    <div class="info-block">
+      <small>የኢትዮጵያ ቀን (Ethiopian)</small>
+      <strong id="selectedEtText">-</strong>
+    </div>
+    <div class="info-block" style="text-align: right;">
+      <small>የአውሮፓ ቀን (European)</small>
+      <strong id="selectedEuText">-</strong>
+    </div>
+    <div id="selectedHolidayRow" style="display: none; width: 100%; border-top: 1px solid var(--border-color); padding-top: 8px; margin-top: 2px;">
+      <div class="holiday-badge" id="selectedHolidayText"></div>
+    </div>
+  </div>
+
+  <!-- Date Converter -->
+  <div class="tool-card">
+    <h3>
+      <span>የቀን መቀየሪያ (Converter)</span>
+      <button onclick="switchConvDirection()" id="convDirBtn" style="font-size: 0.75rem; padding: 4px 9px;">ET ➔ EU</button>
+    </h3>
+    <div class="converter-row">
+      <select id="convMonth"></select>
+      <input type="number" id="convDay" min="1" max="31" value="1">
+      <input type="number" id="convYear" min="1900" max="2200" value="2019">
+      <button class="primary-btn" onclick="runConversion()">ቀይር</button>
+    </div>
+    <div class="result-box centered" id="convResult">ቀን መርጠው "ቀይር" የሚለውን ይጫኑ</div>
+  </div>
+
+  <!-- Day Calculator (Both ET & EU) -->
+  <div class="tool-card">
+    <h3>
+      <span>የቀናት ልዩነት ማስያ (Day Calculator)</span>
+      <button onclick="switchCalcSystem()" id="calcSysBtn" style="font-size: 0.75rem; padding: 4px 9px;">ስርዓት: ET</button>
+    </h3>
+
+    <div class="day-calc-group">
+      <span class="day-calc-label">መነሻ ቀን (Start Date)</span>
+      <div class="converter-row" style="grid-template-columns: 1.4fr 0.8fr 1fr;">
+        <select id="startMonth"></select>
+        <input type="number" id="startDay" min="1" max="31" value="1">
+        <input type="number" id="startYear" min="1900" max="2200" value="2019">
+      </div>
+    </div>
+
+    <div class="day-calc-group">
+      <span class="day-calc-label">መድረሻ ቀን (End Date)</span>
+      <div class="converter-row" style="grid-template-columns: 1.4fr 0.8fr 1fr auto;">
+        <select id="endMonth"></select>
+        <input type="number" id="endDay" min="1" max="31" value="1">
+        <input type="number" id="endYear" min="1900" max="2200" value="2019">
+        <button class="primary-btn" onclick="calculateDayDiff()">አስላ</button>
+      </div>
+    </div>
+
+    <div class="result-box" id="dayCalcResult">የመነሻ እና የመድረሻ ቀናትን አስገብተው "አስላ" ይጫኑ</div>
+  </div>
+
+  <!-- Counter Tool -->
+  <div class="tool-card">
+    <h3>
+      <span>ቆጣሪ (Counter)</span>
+      <button onclick="syncCounterFromDiff()" style="font-size: 0.75rem; padding: 4px 9px;">ከልዩነት ውሰድ</button>
+    </h3>
+    <div class="counter-display" id="counterValue">0</div>
+    <div class="counter-controls">
+      <button onclick="stepCounter(-1)">- 1</button>
+      <button class="primary-btn" onclick="stepCounter(1)">+ 1</button>
+      <button onclick="stepCounter(10)">+ 10</button>
+      <button onclick="resetCounter()">Reset</button>
+    </div>
+  </div>
+
+<script>
+  const ET_MONTHS = [
+    "መስከረም", "ጥቅምት", "ኅዳር", "ታኅሣሥ", "ጥር", "የካቲት",
+    "መጋቢት", "ሚያዝያ", "ግንቦት", "ሰኔ", "ሐምሌ", "ነሐሴ", "ጳጉሜን"
+  ];
+  const EU_MONTHS = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December"
+  ];
+  const EU_MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const ET_DAYS_NAME = ["እሁድ", "ሰኞ", "ማክሰኞ", "ረቡዕ", "ሐሙስ", "አርብ", "ቅዳሜ"];
+  const EU_DAYS_NAME = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+  function gregorianToJDN(year, month, day) {
+    const a = Math.floor((14 - month) / 12);
+    const y = year + 4800 - a;
+    const m = month + 12 * a - 3;
+    return day + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+  }
+
+  function jdnToGregorian(jdn) {
+    const a = jdn + 32044;
+    const b = Math.floor((4 * a + 3) / 146097);
+    const c = a - Math.floor((146097 * b) / 4);
+    const d = Math.floor((4 * c + 3) / 1461);
+    const e = c - Math.floor((1461 * d) / 4);
+    const m = Math.floor((5 * e + 2) / 153);
+    const day = e - Math.floor((153 * m + 2) / 5) + 1;
+    const month = m + 3 - 12 * Math.floor(m / 10);
+    const year = 100 * b + d - 4800 + Math.floor(m / 10);
+    return { year, month, day };
+  }
+
+  function ethiopianToJDN(year, month, day) {
+    const JD_EPOCH_OFFSET_AMETE_MIHRET = 1723856;
+    return (JD_EPOCH_OFFSET_AMETE_MIHRET + 365) + 365 * (year - 1) + Math.floor(year / 4) + 30 * (month - 1) + day - 1;
+  }
+
+  function jdnToEthiopian(jdn) {
+    const JD_EPOCH_OFFSET_AMETE_MIHRET = 1723856;
+    const r = (jdn - JD_EPOCH_OFFSET_AMETE_MIHRET) % 1461;
+    const n = (r % 365) + 365 * Math.floor(r / 1460);
+    const year = 4 * Math.floor((jdn - JD_EPOCH_OFFSET_AMETE_MIHRET) / 1461) + Math.floor(r / 365) - Math.floor(r / 1460);
+    const month = Math.floor(n / 30) + 1;
+    const day = (n % 30) + 1;
+    return { year, month, day };
+  }
+
+
+  // ===== Ethiopian Government Public Holidays (የኢትዮጵያ መንግስት ዝግ የበዓል ቀናት - 100% Offline) =====
+  // Orthodox Easter (ፋሲካ) JDN via Computus + Ethiopian Orthodox Metqi/Tewsak rule
+  function getOrthodoxEasterJDN(gregYear) {
+    const a = gregYear % 4;
+    const b = gregYear % 7;
+    const c = gregYear % 19;
+    const d = (19 * c + 15) % 30;
+    const e = (2 * a + 4 * b - d + 34) % 7;
+    const month = Math.floor((d + e + 114) / 31); // 3=March, 4=April (Julian)
+    const day = ((d + e + 114) % 31) + 1;
+    // Convert Julian date to JDN (for 1900-2099 Julian->Gregorian offset is 13 days, general formula below)
+    const y = gregYear;
+    const m = month;
+    const jdnJulian = day + Math.floor((153 * (m + 12 * Math.floor((14 - m) / 12) - 3) + 2) / 5)
+      + 365 * (y + 4800 - Math.floor((14 - m) / 12))
+      + Math.floor((y + 4800 - Math.floor((14 - m) / 12)) / 4) - 32083;
+    return jdnJulian;
+  }
+
+  // Approximate tabular Islamic (Hijri) calendar to JDN for Eid al-Fitr, Eid al-Adha & Mawlid
+  function hijriToJDN(hYear, hMonth, hDay) {
+    return Math.floor((11 * hYear + 3) / 30) + 354 * hYear + 30 * hMonth
+      - Math.floor((hMonth - 1) / 2) + hDay + 1948440 - 385;
+  }
+
+  function jdnToHijriYear(jdn) {
+    return Math.floor((30 * (jdn - 1948439) + 10646) / 10631);
+  }
+
+  // Known accurate Ethiopian Islamic holiday JDN overrides for 2017-2020 E.C. (2025-2028 G.C.)
+  const ISLAMIC_HOLIDAY_OVERRIDES = new Map([
+    [gregorianToJDN(2025, 3, 30), "ኢድ አል-ፈጥር (Eid al-Fitr)"],
+    [gregorianToJDN(2025, 6, 6),  "ኢድ አል-አድሐ / አረፋ (Eid al-Adha)"],
+    [gregorianToJDN(2025, 9, 4),  "መውሊድ (Mawlid al-Nabi)"],
+    [gregorianToJDN(2026, 3, 20), "ኢድ አል-ፈጥር (Eid al-Fitr)"],
+    [gregorianToJDN(2026, 5, 27), "ኢድ አል-አድሐ / አረፋ (Eid al-Adha)"],
+    [gregorianToJDN(2026, 8, 25), "መውሊድ (Mawlid al-Nabi)"],
+    [gregorianToJDN(2027, 3, 9),  "ኢድ አል-ፈጥር (Eid al-Fitr)"],
+    [gregorianToJDN(2027, 5, 16), "ኢድ አል-አድሐ / አረፋ (Eid al-Adha)"],
+    [gregorianToJDN(2027, 8, 14), "መውሊድ (Mawlid al-Nabi)"],
+    [gregorianToJDN(2028, 2, 26), "ኢድ አል-ፈጥር (Eid al-Fitr)"],
+    [gregorianToJDN(2028, 5, 5),  "ኢድ አል-አድሐ / አረፋ (Eid al-Adha)"],
+    [gregorianToJDN(2028, 8, 3),  "መውሊድ (Mawlid al-Nabi)"]
+  ]);
+
+  function getEthiopianPublicHolidays(jdn) {
+    const et = jdnToEthiopian(jdn);
+    const eu = jdnToGregorian(jdn);
+    const list = [];
+
+    // 1. Fixed Ethiopian Public Holidays (ቋሚ የመንግስት በዓላት)
+    if (et.month === 1 && et.day === 1) list.push("እንቁጣጣሽ / አዲስ ዓመት (Ethiopian New Year)");
+    if (et.month === 1 && et.day === 17) list.push("መስቀል (Finding of the True Cross)");
+    if (et.month === 4 && et.day === (isEtLeapYear(et.year - 1) ? 28 : 29)) {
+      list.push("ገና (Ethiopian Christmas)");
+    }
+    if (et.month === 5 && et.day === 11) list.push("ጥምቀት (Ethiopian Epiphany)");
+    if (et.month === 6 && et.day === 23) list.push("የዓድዋ ድል በዓል (Adwa Victory Day)");
+    if (et.month === 8 && et.day === 23) list.push("የዓለም የሠራተኞች ቀን (International Labour Day)");
+    if (et.month === 8 && et.day === 27) list.push("የአርበኞች ድል ቀን (Patriots' Victory Day)");
+    if (et.month === 9 && et.day === 20) list.push("ደርግ የወደቀበት ቀን (Downfall of the Derg)");
+
+    // 2. Movable Christian Holidays: ስቅለት (Good Friday) & ፋሲካ (Easter)
+    const easterJDN = getOrthodoxEasterJDN(eu.year);
+    if (jdn === easterJDN - 2) list.push("ስቅለት (Good Friday)");
+    if (jdn === easterJDN) list.push("ፋሲካ / ትንሣኤ (Ethiopian Easter)");
+
+    // 3. Movable Islamic Holidays: ኢድ አል-ፈጥር, ኢድ አል-አድሐ (አረፋ), መውሊድ
+    if (ISLAMIC_HOLIDAY_OVERRIDES.has(jdn)) {
+      list.push(ISLAMIC_HOLIDAY_OVERRIDES.get(jdn));
+    } else if (eu.year < 2025 || eu.year > 2028) {
+      const hY = jdnToHijriYear(jdn);
+      for (let y = hY - 1; y <= hY + 1; y++) {
+        if (jdn === hijriToJDN(y, 10, 1)) list.push("ኢድ አል-ፈጥር (Eid al-Fitr)");
+        if (jdn === hijriToJDN(y, 12, 10)) list.push("ኢድ አል-አድሐ / አረፋ (Eid al-Adha)");
+        if (jdn === hijriToJDN(y, 3, 12)) list.push("መውሊድ (Mawlid al-Nabi)");
+      }
+    }
+
+    return list;
+  }
+
+  function isEtLeapYear(year) {
+    return (year % 4) === 3;
+  }
+
+  function getEtMonthDays(year, month) {
+    if (month <= 12) return 30;
+    return isEtLeapYear(year) ? 6 : 5;
+  }
+
+  function getEuMonthDays(year, month) {
+    return new Date(year, month, 0).getDate();
+  }
+
+  const now = new Date();
+  const todayJDN = gregorianToJDN(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const todayET = jdnToEthiopian(todayJDN);
+  const todayEU = { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+
+  let primarySystem = 'ET';
+  let viewEtYear = todayET.year;
+  let viewEtMonth = todayET.month;
+  let viewEuYear = todayEU.year;
+  let viewEuMonth = todayEU.month;
+  let selectedJDN = todayJDN;
+  let convDirection = 'ET_TO_EU';
+  let calcSystem = 'ET';
+  let counterVal = 0;
+  let lastDiffDays = 0;
+
+  // Offline localStorage helpers
+  function loadSavedState() {
+    try {
+      const savedTheme = localStorage.getItem('jems_cal_theme');
+      if (savedTheme === 'light') {
+        document.body.classList.add('classic-light');
+      }
+      const savedCounter = localStorage.getItem('jems_cal_counter');
+      if (savedCounter !== null && !isNaN(parseInt(savedCounter, 10))) {
+        counterVal = parseInt(savedCounter, 10);
+      }
+    } catch (_) {}
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem('jems_cal_theme', document.body.classList.contains('classic-light') ? 'light' : 'dark');
+      localStorage.setItem('jems_cal_counter', String(counterVal));
+    } catch (_) {}
+  }
+
+  function renderCalendar() {
+    const grid = document.getElementById('daysGrid');
+    grid.innerHTML = '';
+
+    if (primarySystem === 'ET') {
+      const totalDays = getEtMonthDays(viewEtYear, viewEtMonth);
+      const firstDayJDN = ethiopianToJDN(viewEtYear, viewEtMonth, 1);
+      const lastDayJDN = ethiopianToJDN(viewEtYear, viewEtMonth, totalDays);
+      const startWeekday = (firstDayJDN + 1) % 7;
+
+      const startEU = jdnToGregorian(firstDayJDN);
+      const endEU = jdnToGregorian(lastDayJDN);
+
+      document.getElementById('primaryTitle').textContent = `${ET_MONTHS[viewEtMonth - 1]} ${viewEtYear}`;
+      if (startEU.month === endEU.month) {
+        document.getElementById('secondaryTitle').textContent = `${EU_MONTHS[startEU.month - 1]} ${startEU.year}`;
+      } else if (startEU.year === endEU.year) {
+        document.getElementById('secondaryTitle').textContent = `${EU_MONTHS_SHORT[startEU.month - 1]} - ${EU_MONTHS_SHORT[endEU.month - 1]} ${startEU.year}`;
+      } else {
+        document.getElementById('secondaryTitle').textContent = `${EU_MONTHS_SHORT[startEU.month - 1]} ${startEU.year} - ${EU_MONTHS_SHORT[endEU.month - 1]} ${endEU.year}`;
+      }
+
+      for (let i = 0; i < startWeekday; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'day-cell empty';
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= totalDays; d++) {
+        const cellJDN = firstDayJDN + (d - 1);
+        const euDate = jdnToGregorian(cellJDN);
+        const weekday = (cellJDN + 1) % 7;
+
+        const holidays = getEthiopianPublicHolidays(cellJDN);
+        const cell = document.createElement('div');
+        cell.className = 'day-cell';
+        if (weekday === 0) cell.classList.add('sun');
+        if (holidays.length > 0) {
+          cell.classList.add('holiday');
+          cell.title = holidays.join(' • ');
+        }
+        if (cellJDN === todayJDN) cell.classList.add('today');
+        if (cellJDN === selectedJDN) cell.classList.add('selected');
+
+        const euLabel = (euDate.day === 1) ? `${EU_MONTHS_SHORT[euDate.month - 1]} 1` : euDate.day;
+        cell.innerHTML = `<span class="et-num">${d}</span><span class="eu-num">${euLabel}</span>`;
+        cell.onclick = () => selectDate(cellJDN);
+        grid.appendChild(cell);
+      }
+    } else {
+      const totalDays = getEuMonthDays(viewEuYear, viewEuMonth);
+      const firstDayJDN = gregorianToJDN(viewEuYear, viewEuMonth, 1);
+      const lastDayJDN = gregorianToJDN(viewEuYear, viewEuMonth, totalDays);
+      const startWeekday = (firstDayJDN + 1) % 7;
+
+      const startET = jdnToEthiopian(firstDayJDN);
+      const endET = jdnToEthiopian(lastDayJDN);
+
+      document.getElementById('primaryTitle').textContent = `${EU_MONTHS[viewEuMonth - 1]} ${viewEuYear}`;
+      if (startET.month === endET.month) {
+        document.getElementById('secondaryTitle').textContent = `${ET_MONTHS[startET.month - 1]} ${startET.year}`;
+      } else if (startET.year === endET.year) {
+        document.getElementById('secondaryTitle').textContent = `${ET_MONTHS[startET.month - 1]} - ${ET_MONTHS[endET.month - 1]} ${startET.year}`;
+      } else {
+        document.getElementById('secondaryTitle').textContent = `${ET_MONTHS[startET.month - 1]} ${startET.year} - ${ET_MONTHS[endET.month - 1]} ${endET.year}`;
+      }
+
+      for (let i = 0; i < startWeekday; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'day-cell empty';
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= totalDays; d++) {
+        const cellJDN = firstDayJDN + (d - 1);
+        const etDate = jdnToEthiopian(cellJDN);
+        const weekday = (cellJDN + 1) % 7;
+
+        const holidays = getEthiopianPublicHolidays(cellJDN);
+        const cell = document.createElement('div');
+        cell.className = 'day-cell';
+        if (weekday === 0) cell.classList.add('sun');
+        if (holidays.length > 0) {
+          cell.classList.add('holiday');
+          cell.title = holidays.join(' • ');
+        }
+        if (cellJDN === todayJDN) cell.classList.add('today');
+        if (cellJDN === selectedJDN) cell.classList.add('selected');
+
+        const etLabel = (etDate.day === 1) ? `${ET_MONTHS[etDate.month - 1]} 1` : etDate.day;
+        cell.innerHTML = `<span class="et-num">${d}</span><span class="eu-num">${etLabel}</span>`;
+        cell.onclick = () => selectDate(cellJDN);
+        grid.appendChild(cell);
+      }
+    }
+
+    updateInfoPanel(selectedJDN);
+  }
+
+  function selectDate(jdn) {
+    selectedJDN = jdn;
+    renderCalendar();
+  }
+
+  function updateInfoPanel(jdn) {
+    const et = jdnToEthiopian(jdn);
+    const eu = jdnToGregorian(jdn);
+    const weekday = (jdn + 1) % 7;
+    const holidays = getEthiopianPublicHolidays(jdn);
+
+    document.getElementById('selectedEtText').textContent = `${ET_DAYS_NAME[weekday]}፣ ${ET_MONTHS[et.month - 1]} ${et.day} ቀን ${et.year}`;
+    document.getElementById('selectedEuText').textContent = `${EU_DAYS_NAME[weekday]}, ${EU_MONTHS_SHORT[eu.month - 1]} ${eu.day}, ${eu.year}`;
+
+    const hRow = document.getElementById('selectedHolidayRow');
+    const hText = document.getElementById('selectedHolidayText');
+    if (holidays.length > 0) {
+      hText.textContent = `🎉 የመንግስት የበዓል ቀን፡ ${holidays.join(' | ')}`;
+      hRow.style.display = 'block';
+    } else {
+      hRow.style.display = 'none';
+      hText.textContent = '';
+    }
+  }
+
+  function changeMonth(delta) {
+    if (primarySystem === 'ET') {
+      viewEtMonth += delta;
+      if (viewEtMonth > 13) { viewEtMonth = 1; viewEtYear++; }
+      if (viewEtMonth < 1) { viewEtMonth = 13; viewEtYear--; }
+    } else {
+      viewEuMonth += delta;
+      if (viewEuMonth > 12) { viewEuMonth = 1; viewEuYear++; }
+      if (viewEuMonth < 1) { viewEuMonth = 12; viewEuYear--; }
+    }
+    renderCalendar();
+  }
+
+  function goToday() {
+    selectedJDN = todayJDN;
+    viewEtYear = todayET.year;
+    viewEtMonth = todayET.month;
+    viewEuYear = todayEU.year;
+    viewEuMonth = todayEU.month;
+    renderCalendar();
+  }
+
+  function toggleCalendarMode() {
+    if (primarySystem === 'ET') {
+      primarySystem = 'EU';
+      const currentRefEU = jdnToGregorian(ethiopianToJDN(viewEtYear, viewEtMonth, 15));
+      viewEuYear = currentRefEU.year;
+      viewEuMonth = currentRefEU.month;
+      document.getElementById('modeToggleBtn').textContent = 'EU ዋና';
+    } else {
+      primarySystem = 'ET';
+      const currentRefET = jdnToEthiopian(gregorianToJDN(viewEuYear, viewEuMonth, 15));
+      viewEtYear = currentRefET.year;
+      viewEtMonth = currentRefET.month;
+      document.getElementById('modeToggleBtn').textContent = 'ET ዋና';
+    }
+    renderCalendar();
+  }
+
+  function toggleTheme() {
+    document.body.classList.toggle('classic-light');
+    saveState();
+  }
+
+  function populateConverterMonths() {
+    const select = document.getElementById('convMonth');
+    select.innerHTML = '';
+    const list = (convDirection === 'ET_TO_EU') ? ET_MONTHS : EU_MONTHS;
+    list.forEach((name, idx) => {
+      const opt = document.createElement('option');
+      opt.value = idx + 1;
+      opt.textContent = name;
+      select.appendChild(opt);
+    });
+
+    if (convDirection === 'ET_TO_EU') {
+      select.value = todayET.month;
+      document.getElementById('convDay').value = todayET.day;
+      document.getElementById('convYear').value = todayET.year;
+    } else {
+      select.value = todayEU.month;
+      document.getElementById('convDay').value = todayEU.day;
+      document.getElementById('convYear').value = todayEU.year;
+    }
+  }
+
+  function switchConvDirection() {
+    convDirection = (convDirection === 'ET_TO_EU') ? 'EU_TO_ET' : 'ET_TO_EU';
+    document.getElementById('convDirBtn').textContent = (convDirection === 'ET_TO_EU') ? 'ET ➔ EU' : 'EU ➔ ET';
+    populateConverterMonths();
+    runConversion();
+  }
+
+  function runConversion() {
+    const m = parseInt(document.getElementById('convMonth').value, 10);
+    const d = parseInt(document.getElementById('convDay').value, 10);
+    const y = parseInt(document.getElementById('convYear').value, 10);
+    const resBox = document.getElementById('convResult');
+
+    if (!m || !d || !y) {
+      resBox.textContent = 'እባክዎ ትክክለኛ ቀን ያስገቡ';
+      return;
+    }
+
+    if (convDirection === 'ET_TO_EU') {
+      const maxD = getEtMonthDays(y, m);
+      if (d < 1 || d > maxD) {
+        resBox.textContent = `ለ${ET_MONTHS[m - 1]} ${y} ትክክለኛ ቀን ከ 1 እስከ ${maxD} ነው`;
+        return;
+      }
+      const jdn = ethiopianToJDN(y, m, d);
+      const eu = jdnToGregorian(jdn);
+      const w = (jdn + 1) % 7;
+      resBox.textContent = `${EU_DAYS_NAME[w]}, ${EU_MONTHS[eu.month - 1]} ${eu.day}, ${eu.year}`;
+      selectedJDN = jdn;
+      viewEtYear = y;
+      viewEtMonth = m;
+      renderCalendar();
+    } else {
+      const maxD = getEuMonthDays(y, m);
+      if (d < 1 || d > maxD) {
+        resBox.textContent = `Invalid day for ${EU_MONTHS[m - 1]} ${y} (1-${maxD})`;
+        return;
+      }
+      const jdn = gregorianToJDN(y, m, d);
+      const et = jdnToEthiopian(jdn);
+      const w = (jdn + 1) % 7;
+      resBox.textContent = `${ET_DAYS_NAME[w]}፣ ${ET_MONTHS[et.month - 1]} ${et.day} ቀን ${et.year}`;
+      selectedJDN = jdn;
+      viewEuYear = y;
+      viewEuMonth = m;
+      renderCalendar();
+    }
+  }
+
+  function populateCalcInputs() {
+    const sMonth = document.getElementById('startMonth');
+    const eMonth = document.getElementById('endMonth');
+    sMonth.innerHTML = '';
+    eMonth.innerHTML = '';
+
+    const list = (calcSystem === 'ET') ? ET_MONTHS : EU_MONTHS;
+    list.forEach((name, idx) => {
+      const opt1 = document.createElement('option');
+      opt1.value = idx + 1;
+      opt1.textContent = name;
+      sMonth.appendChild(opt1);
+
+      const opt2 = document.createElement('option');
+      opt2.value = idx + 1;
+      opt2.textContent = name;
+      eMonth.appendChild(opt2);
+    });
+
+    if (calcSystem === 'ET') {
+      sMonth.value = todayET.month;
+      document.getElementById('startDay').value = todayET.day;
+      document.getElementById('startYear').value = todayET.year;
+
+      eMonth.value = todayET.month;
+      document.getElementById('endDay').value = todayET.day;
+      document.getElementById('endYear').value = todayET.year;
+    } else {
+      sMonth.value = todayEU.month;
+      document.getElementById('startDay').value = todayEU.day;
+      document.getElementById('startYear').value = todayEU.year;
+
+      eMonth.value = todayEU.month;
+      document.getElementById('endDay').value = todayEU.day;
+      document.getElementById('endYear').value = todayEU.year;
+    }
+  }
+
+  function switchCalcSystem() {
+    calcSystem = (calcSystem === 'ET') ? 'EU' : 'ET';
+    document.getElementById('calcSysBtn').textContent = (calcSystem === 'ET') ? 'ስርዓት: ET' : 'ስርዓት: EU';
+    populateCalcInputs();
+    calculateDayDiff();
+  }
+
+  function calculateDayDiff() {
+    const sm = parseInt(document.getElementById('startMonth').value, 10);
+    const sd = parseInt(document.getElementById('startDay').value, 10);
+    const sy = parseInt(document.getElementById('startYear').value, 10);
+
+    const em = parseInt(document.getElementById('endMonth').value, 10);
+    const ed = parseInt(document.getElementById('endDay').value, 10);
+    const ey = parseInt(document.getElementById('endYear').value, 10);
+
+    const out = document.getElementById('dayCalcResult');
+    if (!sm || !sd || !sy || !em || !ed || !ey) {
+      out.className = 'result-box centered';
+      out.textContent = 'እባክዎ ሁለቱንም ቀናት በትክክል ያስገቡ';
+      return;
+    }
+
+    let startJDN, endJDN;
+    if (calcSystem === 'ET') {
+      const sMax = getEtMonthDays(sy, sm);
+      const eMax = getEtMonthDays(ey, em);
+      if (sd < 1 || sd > sMax || ed < 1 || ed > eMax) {
+        out.className = 'result-box centered';
+        out.textContent = 'የኢትዮጵያ ቀን ወሰን ተላልፏል (1-30 ወይም ጳጉሜን 5/6)';
+        return;
+      }
+      startJDN = ethiopianToJDN(sy, sm, sd);
+      endJDN = ethiopianToJDN(ey, em, ed);
+    } else {
+      const sMax = getEuMonthDays(sy, sm);
+      const eMax = getEuMonthDays(ey, em);
+      if (sd < 1 || sd > sMax || ed < 1 || ed > eMax) {
+        out.className = 'result-box centered';
+        out.textContent = 'Invalid European day for selected month/year';
+        return;
+      }
+      startJDN = gregorianToJDN(sy, sm, sd);
+      endJDN = gregorianToJDN(ey, em, ed);
+    }
+
+    const diffDays = Math.abs(endJDN - startJDN);
+    lastDiffDays = diffDays;
+    const years = Math.floor(diffDays / 365);
+    const yearDays = years * 365;
+    const remDays = diffDays - yearDays;
+
+    out.className = 'result-box';
+    out.innerHTML = `
+      <div class="calc-headline">${diffDays} ቀን ≈ ${years} አመት ከ ${remDays} ቀን ነው።</div>
+      <ul class="calc-list">
+        <li>${years} አመት = ${years} × 365 = ${yearDays} ቀን</li>
+        <li>የቀረው = ${diffDays} − ${yearDays} = ${remDays} ቀን</li>
+      </ul>
+      <div class="calc-summary">ስለዚህ ${years} አመት ከ ${remDays} ቀን ይሆናል።</div>
+    `;
+  }
+
+  function renderCounter() {
+    document.getElementById('counterValue').textContent = counterVal.toLocaleString();
+    saveState();
+  }
+
+  function stepCounter(delta) {
+    counterVal += delta;
+    renderCounter();
+  }
+
+  function resetCounter() {
+    counterVal = 0;
+    renderCounter();
+  }
+
+  function syncCounterFromDiff() {
+    counterVal = lastDiffDays;
+    renderCounter();
+  }
+
+  loadSavedState();
+  populateConverterMonths();
+  populateCalcInputs();
+  renderCalendar();
+  calculateDayDiff();
+  renderCounter();
+
+  // ===== Live "today" app icon (100% offline: drawn on a canvas, no files/network) =====
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawDateIcon(size, maskable) {
+    const d = new Date();
+    const jdn = gregorianToJDN(d.getFullYear(), d.getMonth() + 1, d.getDate());
+    const et = jdnToEthiopian(jdn);
+    const etMonth = ET_MONTHS[et.month - 1];
+    const euText = EU_MONTHS_SHORT[d.getMonth()].toUpperCase() + ' ' + d.getDate();
+    const wd = ET_DAYS_NAME[d.getDay()];
+
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    g.scale(size / 512, size / 512);
+    const FONT = 'system-ui, -apple-system, "Noto Sans Ethiopic", "Abyssinica SIL", sans-serif';
+
+    // background (full-bleed; the OS rounds the corners)
+    const bg = g.createLinearGradient(0, 0, 512, 512);
+    bg.addColorStop(0, '#2a303c'); bg.addColorStop(1, '#0b0d11');
+    g.fillStyle = bg; g.fillRect(0, 0, 512, 512);
+
+    // keep everything inside the safe zone for maskable icons
+    const k = maskable ? 0.84 : 1;
+    g.translate(256, 256); g.scale(k, k); g.translate(-256, -256);
+
+    // paper shadow + body
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 36; g.shadowOffsetY = 14;
+    const paper = g.createLinearGradient(0, 100, 0, 440);
+    paper.addColorStop(0, '#ffffff'); paper.addColorStop(1, '#ebe5da');
+    g.fillStyle = paper; rr(g, 66, 98, 380, 352, 52); g.fill();
+    g.restore();
+
+    // red header (clipped to paper's rounded top)
+    g.save();
+    rr(g, 66, 98, 380, 352, 52); g.clip();
+    const red = g.createLinearGradient(0, 98, 0, 222);
+    red.addColorStop(0, '#f05252'); red.addColorStop(1, '#a31616');
+    g.fillStyle = red; g.fillRect(66, 98, 380, 124);
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(66, 98, 380, 3);
+    g.restore();
+
+    // binder rings
+    [168, 344].forEach(x => {
+      g.fillStyle = '#10131a'; g.beginPath(); g.arc(x, 118, 15, 0, 7); g.fill();
+      const m = g.createLinearGradient(x - 10, 0, x + 10, 0);
+      m.addColorStop(0, '#6b7280'); m.addColorStop(.45, '#f9fafb'); m.addColorStop(1, '#374151');
+      g.fillStyle = m; rr(g, x - 10, 58, 20, 70, 10); g.fill();
+    });
+
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+
+    // Ethiopian month name in header (auto-shrink to fit)
+    let fs = 62;
+    g.font = '800 ' + fs + 'px ' + FONT;
+    while (g.measureText(etMonth).width > 330 && fs > 30) { fs -= 2; g.font = '800 ' + fs + 'px ' + FONT; }
+    g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 4; g.shadowOffsetY = 2;
+    g.fillText(etMonth, 256, 192);
+    g.shadowColor = 'transparent';
+
+    // BIG Ethiopian day number
+    g.font = '900 188px ' + FONT;
+    g.fillStyle = '#b91c1c';
+    g.fillText(String(et.day), 256, 365);
+
+    // divider + Gregorian date + weekday
+    g.fillStyle = '#d9d2c4'; g.fillRect(150, 382, 212, 3);
+    g.font = '800 40px ' + FONT;
+    g.fillStyle = '#374151';
+    g.fillText(wd + ' • ' + euText, 256, 428);
+    return c;
+  }
+
+  function updateAppIcon() {
+    try {
+      const png180 = drawDateIcon(180, false).toDataURL('image/png');
+      const png192 = drawDateIcon(192, true).toDataURL('image/png');
+      const png512 = drawDateIcon(512, true).toDataURL('image/png');
+      const fav = drawDateIcon(64, false).toDataURL('image/png');
+
+      const icon = document.getElementById('iconLink');
+      icon.type = 'image/png'; icon.href = fav;
+      document.getElementById('appleIconLink').href = png180;
+
+      // Static manifest.webmanifest is linked in <head> for reliable iOS/Android PWA offline support
+    } catch (_) {}
+  }
+
+  // refresh the icon right after midnight and whenever the app comes back to the screen
+  function scheduleIconRefresh() {
+    const n = new Date();
+    const ms = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 2) - n;
+    setTimeout(() => { updateAppIcon(); scheduleIconRefresh(); }, ms);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) updateAppIcon(); });
+
+  // ===== Full offline cache (works when hosted; harmless when opened as a local file) =====
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .then((reg) => {
+          const cacheCurrentPage = () => {
+            const target = reg.active || navigator.serviceWorker.controller;
+            if (target) {
+              target.postMessage({ type: 'CACHE_URL', url: location.href.split('#')[0] });
+            }
+          };
+          cacheCurrentPage();
+          navigator.serviceWorker.ready.then(cacheCurrentPage).catch(() => {});
+        })
+        .catch(() => {});
+    });
+  }
+
+  updateAppIcon();
+  scheduleIconRefresh();
+</script>
+</body>
+</html>
